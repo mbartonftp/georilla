@@ -1,6 +1,7 @@
-/* Confetti: leaves and paper bits on a full-screen canvas. */
+/* Confetti: dots and paper bits on a full-screen canvas, in the rarity colours. */
+import { TIER_COLORS } from "./theme";
 interface Bit { x: number; y: number; vx: number; vy: number; r: number; vr: number; w: number; h: number; col: string; leaf: boolean; life: number }
-const COLORS = ["#ffd23f", "#ff7849", "#4fe0b0", "#5ab4ff", "#b58cff", "#7ccf5a"];
+const COLORS: string[] = [...TIER_COLORS.slice(1), "#ff6b4a"];
 
 export class Confetti {
   private x: CanvasRenderingContext2D;
@@ -33,7 +34,7 @@ export class Confetti {
     for (const p of this.bits) {
       p.vy += .32; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.life -= .008;
       x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.globalAlpha = Math.max(0, Math.min(1, p.life * 2)); x.fillStyle = p.col;
-      if (p.leaf) { x.beginPath(); x.ellipse(0, 0, p.w, p.h * .6, 0, 0, Math.PI * 2); x.fill(); }
+      if (p.leaf) { x.beginPath(); x.arc(0, 0, p.h * .7, 0, Math.PI * 2); x.fill(); }
       else x.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
       x.restore();
     }

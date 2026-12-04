@@ -6,23 +6,21 @@
 <title>Georilla</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Three daily geography games: the world, the USA and capital cities. Seven prompts, thirty seconds each, and the more obscure your right answer, the more it scores.">
-<meta name="theme-color" content="#0b2a20">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='34' r='26' fill='%232b2f33'/%3E%3Cellipse cx='32' cy='42' rx='16' ry='13' fill='%238a7464'/%3E%3Ccircle cx='25' cy='30' r='8' fill='%238a7464'/%3E%3Ccircle cx='39' cy='30' r='8' fill='%238a7464'/%3E%3Ccircle cx='25' cy='30' r='2.6' fill='%23111'/%3E%3Ccircle cx='39' cy='30' r='2.6' fill='%23111'/%3E%3Cpath d='M10 20 Q32 -4 54 20 Z' fill='%23d8b56a'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#edf1f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c1420" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23101828'/%3E%3Ccircle cx='13' cy='30' r='6' fill='%23f4f6f9'/%3E%3Ccircle cx='51' cy='30' r='6' fill='%23f4f6f9'/%3E%3Cellipse cx='32' cy='32' rx='20' ry='21' fill='%23f4f6f9'/%3E%3Ccircle cx='24.5' cy='30' r='6.5' fill='%23aeb8c6'/%3E%3Ccircle cx='39.5' cy='30' r='6.5' fill='%23aeb8c6'/%3E%3Cellipse cx='32' cy='42' rx='12' ry='9' fill='%23aeb8c6'/%3E%3Ccircle cx='25' cy='30.5' r='2.4' fill='%23101828'/%3E%3Ccircle cx='39' cy='30.5' r='2.4' fill='%23101828'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Rubik:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Sans:wght@400..700&display=swap">
 </head>
 <body>
-<div class="canopy" aria-hidden="true">
-  <svg class="l" viewBox="0 0 260 200"><g fill="#0f4a35"><path d="M0 0 C60 20 110 70 120 150 C80 120 40 80 0 70Z"/><path d="M30 0 C110 10 180 40 210 110 C150 90 90 60 30 30Z" fill="#14583f"/></g><g fill="#0a3a2a"><path d="M0 40 C50 60 70 110 60 190 C30 150 10 110 0 100Z"/></g><path d="M40 10 C90 30 140 60 170 100" stroke="#1f6a4e" stroke-width="2" fill="none"/></svg>
-  <svg class="r" viewBox="0 0 260 200"><g fill="#0f4a35"><path d="M0 0 C60 20 110 70 120 150 C80 120 40 80 0 70Z"/><path d="M30 0 C110 10 180 40 210 110 C150 90 90 60 30 30Z" fill="#14583f"/></g><path d="M100 0 C120 40 120 90 100 140" stroke="#174e3a" stroke-width="3" fill="none"/><circle cx="100" cy="146" r="6" fill="#14583f"/></svg>
-</div>
 
 <div class="app" id="app">
   <header class="top">
-    <div class="logo" aria-label="Georilla">GE<svg class="o" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#1b6f8a"/><path d="M8 13 C13 9 18 12 16 17 C14 21 9 20 8 25 C5 21 5 16 8 13Z M22 6 C28 7 33 12 31 15 C27 14 25 18 27 22 C30 26 27 32 22 33 C24 28 20 26 19 22 C18 17 22 14 20 10Z" fill="#eadcb0"/><circle cx="20" cy="20" r="18" fill="none" stroke="#eaf4ee" stroke-width="2.4"/></svg>RILLA</div>
+    <div class="logo">Georilla</div>
     <div class="spacer"></div>
-    <div class="pill" id="daypill"><span id="dayno">No. 1</span></div>
+    <div class="dayno" id="daypill"><span id="dayno">No. 1</span></div>
     <div class="pill score" id="scorepill" title="Today's score"><b id="total">0</b></div>
     <button class="iconbtn" id="sound" aria-pressed="true" aria-label="Sound">
       <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>
@@ -34,54 +32,46 @@
     <div class="globe-wrap" id="globewrap">
       <canvas id="globe" class="map" aria-label="Spinning globe" role="img"></canvas>
       <canvas id="usmap" class="map" aria-label="Map of the United States" role="img" hidden></canvas>
-      <svg class="ring off" id="ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="track" cx="50" cy="50" r="48"/><circle class="glow" id="ringglow" cx="50" cy="50" r="48" pathLength="100" stroke-dasharray="100 100"/><circle class="prog" id="ringprog" cx="50" cy="50" r="48" pathLength="100" stroke-dasharray="100 100"/></svg>
+      <svg class="ring off" id="ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="track" cx="50" cy="50" r="48"/><circle class="prog" id="ringprog" cx="50" cy="50" r="48" pathLength="100" stroke-dasharray="100 100"/></svg>
       <div class="secs" id="secs" hidden>30</div>
       <div class="pinlabel" id="pinlabel" hidden></div>
     </div>
     <div class="mascot" id="mascot" data-mood="idle">
-      <svg viewBox="0 0 120 130" role="img" aria-label="Rilla the gorilla">
-        <ellipse cx="60" cy="124" rx="34" ry="5" fill="rgba(0,0,0,.25)"/>
-        <circle cx="16" cy="66" r="12" fill="#2b2f33"/><circle cx="16" cy="66" r="6" fill="#6b5a4e"/>
-        <circle cx="104" cy="66" r="12" fill="#2b2f33"/><circle cx="104" cy="66" r="6" fill="#6b5a4e"/>
-        <ellipse cx="60" cy="70" rx="46" ry="48" fill="#2b2f33"/>
-        <path d="M30 40 Q60 22 90 40 Q86 60 60 58 Q34 60 30 40Z" fill="#383d42"/>
-        <circle cx="46" cy="60" r="14" fill="#8a7464"/><circle cx="74" cy="60" r="14" fill="#8a7464"/>
-        <ellipse cx="60" cy="84" rx="30" ry="24" fill="#8a7464"/>
-        <path d="M30 50 Q46 40 60 50 Q74 40 90 50 L90 54 Q74 46 60 56 Q46 46 30 54Z" fill="#1d2023"/>
-        <g class="eyes">
-          <g data-m="idle think happy nervous sad"><circle cx="47" cy="61" r="5" fill="#fff"/><circle cx="73" cy="61" r="5" fill="#fff"/><circle cx="48" cy="62" r="2.8" fill="#16181a"/><circle cx="74" cy="62" r="2.8" fill="#16181a"/></g>
-          <g data-m="wow"><circle cx="47" cy="61" r="6.5" fill="#fff"/><circle cx="73" cy="61" r="6.5" fill="#fff"/><circle cx="47" cy="61" r="3.6" fill="#16181a"/><circle cx="73" cy="61" r="3.6" fill="#16181a"/><circle cx="48.5" cy="59.5" r="1.2" fill="#fff"/><circle cx="74.5" cy="59.5" r="1.2" fill="#fff"/></g>
+      <svg viewBox="0 0 64 64" role="img" aria-label="Rilla the gorilla">
+        <circle class="disc" cx="32" cy="32" r="31"/>
+        <g class="fur"><circle cx="12.5" cy="30" r="6"/><circle cx="51.5" cy="30" r="6"/><ellipse cx="32" cy="32" rx="20" ry="21"/></g>
+        <g class="face"><circle cx="24.5" cy="30" r="6.5"/><circle cx="39.5" cy="30" r="6.5"/><ellipse cx="32" cy="42" rx="12" ry="9"/></g>
+        <g class="ink">
+          <g data-m="idle think happy nervous sad"><circle cx="25" cy="30.5" r="2.3"/><circle cx="39" cy="30.5" r="2.3"/></g>
+          <g data-m="wow"><circle cx="25" cy="30" r="3.2"/><circle cx="39" cy="30" r="3.2"/></g>
+          <circle cx="29.6" cy="38.6" r="1.2"/><circle cx="34.4" cy="38.6" r="1.2"/>
+          <path data-m="happy" d="M26.5 43.5 Q32 50.5 37.5 43.5Z"/>
+          <ellipse data-m="wow" cx="32" cy="45.5" rx="3" ry="3.6"/>
         </g>
-        <path data-m="think" d="M38 48 Q46 42 54 48" stroke="#1d2023" stroke-width="3" fill="none" stroke-linecap="round"/>
-        <path data-m="sad" d="M38 50 Q46 46 54 52 M66 52 Q74 46 82 50" stroke="#1d2023" stroke-width="3" fill="none" stroke-linecap="round"/>
-        <ellipse cx="54" cy="78" rx="3.2" ry="2.4" fill="#3b302a"/><ellipse cx="66" cy="78" rx="3.2" ry="2.4" fill="#3b302a"/>
-        <path data-m="idle" d="M50 92 Q60 98 70 92" stroke="#3b302a" stroke-width="3" fill="none" stroke-linecap="round"/>
-        <path data-m="think" d="M52 94 L68 92" stroke="#3b302a" stroke-width="3" fill="none" stroke-linecap="round"/>
-        <path data-m="happy" d="M46 89 Q60 104 74 89 Q60 96 46 89Z" fill="#3b302a"/>
-        <g data-m="wow"><ellipse cx="60" cy="95" rx="8" ry="9" fill="#3b302a"/><ellipse cx="60" cy="99" rx="5" ry="3" fill="#c65b5b"/></g>
-        <path data-m="nervous" d="M48 95 l4 -3 l4 3 l4 -3 l4 3 l4 -3 l4 3" stroke="#3b302a" stroke-width="2.6" fill="none" stroke-linejoin="round"/>
-        <path data-m="sad" d="M50 98 Q60 90 70 98" stroke="#3b302a" stroke-width="3" fill="none" stroke-linecap="round"/>
-        <path data-m="nervous" d="M93 44 Q98 54 93 58 Q88 54 93 44Z" fill="#7fd0ff"/>
-        <path d="M14 34 Q60 -10 106 34 Z" fill="#d8b56a"/>
-        <path d="M18 30 Q60 18 102 30 L104 36 Q60 24 16 36Z" fill="#8a6a2c"/>
-        <ellipse cx="60" cy="36" rx="52" ry="7" fill="#c9a453"/>
-        <path d="M44 12 Q56 6 66 9" stroke="#eccf8a" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <g class="line">
+          <path data-m="think" d="M20.5 22.5 Q24.5 20 28.5 22.5"/>
+          <path data-m="sad" d="M20.5 23.5 Q24.5 21 28.5 24 M35.5 24 Q39.5 21 43.5 23.5"/>
+          <path data-m="idle" d="M27.5 44.5 Q32 47.5 36.5 44.5"/>
+          <path data-m="think" d="M28.5 45.8 L35.5 44.8"/>
+          <path data-m="nervous" d="M26.5 46 l2.2 -1.8 l2.2 1.8 l2.2 -1.8 l2.2 1.8 l2.2 -1.8"/>
+          <path data-m="sad" d="M27.5 47 Q32 43.5 36.5 47"/>
+        </g>
       </svg>
       <div class="bubble" id="bubble" hidden></div>
     </div>
   </div>
 
   <nav class="modes" id="modes" aria-label="Today's games">
-    <button class="mode" data-mode="world" aria-pressed="true"><span class="me" aria-hidden="true">🌍</span><span class="mn">World</span><span class="ms"></span></button>
-    <button class="mode" data-mode="usa" aria-pressed="false"><span class="me" aria-hidden="true">🇺🇸</span><span class="mn">USA</span><span class="ms"></span></button>
-    <button class="mode" data-mode="capitals" aria-pressed="false"><span class="me" aria-hidden="true">🏛️</span><span class="mn">Capitals</span><span class="ms"></span></button>
+    <button class="mode" data-mode="world" aria-pressed="true"><span class="mn">World</span><span class="ms"></span></button>
+    <button class="mode" data-mode="usa" aria-pressed="false"><span class="mn">USA</span><span class="ms"></span></button>
+    <button class="mode" data-mode="capitals" aria-pressed="false"><span class="mn">Capitals</span><span class="ms"></span></button>
   </nav>
 
   <div class="trail" id="trail" aria-hidden="true"></div>
 
   <!-- intro -->
   <section class="panel intro" id="intro" hidden>
-    <div class="eyebrow" id="introdate">Today's expedition</div>
+    <p class="label" id="introdate">Today's expedition</p>
     <h1 id="introh1">Name the places nobody else will.</h1>
     <p class="muted" id="introblurb">Seven prompts, <b>30 seconds</b> each, as many guesses as you like. Every prompt has lots of right answers, and the more obscure yours is, the more it scores.</p>
     <div class="ladder-h" aria-label="Score tiers">
@@ -91,42 +81,42 @@
       <div class="lrung c3"><b>70</b><span>Rare</span></div>
       <div class="lrung c4"><b>100</b><span>Silverback</span></div>
     </div>
-    <div class="btnrow"><button class="btn" id="start">Start expedition</button><button class="btn ghost sm" id="practice">Practice</button></div>
+    <div class="btnrow"><button class="btn grow" id="start">Start expedition</button><button class="btn ghost" id="practice">Practice</button></div>
     <p class="statline" id="introstats" hidden></p>
   </section>
 
   <!-- prompt -->
   <section class="panel" id="play" hidden>
-    <div class="qtop"><span class="chip" id="chip">Category</span><span class="eyebrow" id="qno">1 of 7</span></div>
+    <div class="qtop"><span class="chip" id="chip">Category</span><span class="label" id="qno">1 of 7</span></div>
     <h2 class="q" id="qtext">Prompt</h2>
     <form class="answer" id="form" autocomplete="off">
       <input id="guess" type="text" placeholder="Type a place" aria-label="Your answer" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="go" role="combobox" aria-expanded="false" aria-controls="suggest" aria-autocomplete="list">
-      <button class="btn sm" type="submit">Go</button>
+      <button class="btn go" type="submit">Go</button>
       <ul class="suggest" id="suggest" role="listbox" hidden></ul>
     </form>
-    <div class="btnrow" style="justify-content:space-between"><p class="msg" id="msg" role="status"></p><button class="linkbtn" id="skip" type="button">Skip</button></div>
+    <div class="btnrow between"><p class="msg" id="msg" role="status"></p><button class="linkbtn" id="skip" type="button">Skip</button></div>
   </section>
 
   <!-- reveal -->
   <section class="panel" id="reveal" hidden>
-    <div class="qtop"><span class="chip" id="rchip"></span><span class="eyebrow" id="rqno"></span></div>
+    <div class="qtop"><span class="chip" id="rchip"></span><span class="label" id="rqno"></span></div>
     <p class="muted" id="rq"></p>
     <div class="reveal-grid">
       <div class="ladder" id="ladder"></div>
-      <div style="display:flex;flex-direction:column;gap:6px;min-width:0">
+      <div class="verdict">
         <div class="vtier" id="vtier"></div>
         <div class="vpts" id="vpts"></div>
-        <p class="vline" id="vline"></p>
       </div>
     </div>
+    <p class="vline" id="vline"></p>
     <p class="alsos" id="alsos"></p>
-    <div class="btnrow"><button class="btn" id="nextq">Next prompt</button></div>
+    <div class="btnrow"><button class="btn grow" id="nextq">Next prompt</button></div>
   </section>
 
   <!-- results -->
   <section class="panel" id="result" hidden>
-    <div class="eyebrow" id="reyebrow">Expedition complete</div>
-    <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap">
+    <p class="label" id="reyebrow">Expedition complete</p>
+    <div class="scoreline">
       <div class="big" id="final">0<small> / 700</small></div>
       <div class="rank" id="rank">Explorer</div>
     </div>
@@ -137,12 +127,12 @@
       <div><b id="sAvg">0</b><span>Average</span></div>
       <div><b id="sBest">0</b><span>Best</span></div>
     </div>
-    <div class="btnrow"><button class="btn" id="share">Share result</button><button class="btn ghost sm" id="shareall" hidden>Share all</button><button class="btn ghost sm" id="again">Practice round</button></div>
+    <div class="btnrow"><button class="btn grow" id="share">Share result</button><button class="btn ghost sm" id="shareall" hidden>Share all</button><button class="btn ghost sm" id="again">Practice round</button></div>
     <div class="moretoday" id="moretoday" hidden></div>
     <p class="toast" id="toast" role="status"></p>
     <textarea id="sharetext" readonly rows="4" hidden aria-label="Result to copy"></textarea>
     <p class="next" id="next"></p>
-    <div class="eyebrow">Every answer, by rarity</div>
+    <h3 class="sub">Every answer, by rarity</h3>
     <ul class="recap" id="recap"></ul>
     <footer>Map data: Natural Earth via world-atlas, and the US Census Bureau via us-atlas. Rarity is our own estimate of how well known each answer is.</footer>
   </section>

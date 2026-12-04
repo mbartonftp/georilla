@@ -5,16 +5,14 @@ import { Globe } from "./globe";
 import type { Dot, MapView } from "./mapview";
 import { MODE, MODES, dailySets, modeFromHash, type Mode, type ModeId } from "./modes";
 import { UsMap } from "./usmap";
+import { TIER_COLORS, WRONG, mapTheme } from "./theme";
 import { Confetti } from "./fx";
 import { Sound, buzz } from "./sound";
 import { store } from "./store";
 import { MAX, ROUNDS, SECONDS, TIERS, dayKey, dayNumber, pickSet, comboShareText, rankFor, shareText, totalOf, type Result } from "./rules";
 
-const TIER_UI = ["#c3cdc6", "#5ab4ff", "#4fe0b0", "#b58cff", "#ffd23f"];
-const TIER_MAP = ["#93a69c", "#3f9be8", "#22b888", "#9566e6", "#ffc21a"]; // slightly deeper, to read on the sand-coloured land
+const TIER_UI: readonly string[] = TIER_COLORS, TIER_MAP: readonly string[] = TIER_COLORS;
 const LEAD_IN = 1600;
-/** an area that holds dotted answers (cities, parks), lit softly so the dots stand out */
-const AREA_HINT = "#d8c78a";
 const SITE = "mbartonftp.github.io/georilla";
 const LINES = {
   intro: ["Seven prompts. Go obscure.", "Ready to swing?", "Think off the beaten path."],
@@ -119,7 +117,7 @@ export function startGame(): void {
     $("trail").innerHTML = SET.map((_, i) => {
       const r = S.results[i], done = i < S.results.length;
       const cls = done ? (r ? `done t${r.tier}` : "miss") : (i === S.i && S.phase === "play" ? "cur" : "");
-      return `<div class="node ${cls}">${done ? (r ? "✓" : "–") : i + 1}</div>`;
+      return `<div class="node ${cls}"></div>`;
     }).join("");
   }
 
@@ -144,12 +142,12 @@ export function startGame(): void {
   function renderIntro(): void {
     show("intro"); updateHeader(); drawTrail();
     globe.clear(); globe.setSpin(true); setRing(null);
-    $("introdate").textContent = `${mode.intro.eyebrow} No. ${num} · ${today.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}`;
+    $("introdate").textContent = `${mode.intro.eyebrow} No. ${num}, ${today.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}`;
     $("introh1").textContent = mode.intro.h1; $("introblurb").innerHTML = mode.intro.blurb;
     $("start").textContent = `Start ${mode.intro.eyebrow.toLowerCase()}`;
     const st = statsOf(mode);
     $("introstats").hidden = !st.played;
-    if (st.played) $("introstats").innerHTML = `Played <b>${st.played}</b> · Streak <b>${st.streak || 0}</b> · Best <b>${st.best}</b>`;
+    if (st.played) $("introstats").innerHTML = `<span>Played <b>${st.played}</b></span><span>Streak <b>${st.streak || 0}</b></span><span>Best <b>${st.best}</b></span>`;
     mascot("idle", pick(LINES.intro));
     demoPins();
   }
@@ -184,7 +182,7 @@ export function startGame(): void {
     if (left == null) { ring.classList.add("off"); secs.hidden = true; return; }
     ring.classList.remove("off"); secs.hidden = false;
     const dash = `${(left / SECONDS) * 100} 100`;
-    $("ringprog").setAttribute("stroke-dasharray", dash); $("ringglow").setAttribute("stroke-dasharray", dash);
+    $("ringprog").setAttribute("stroke-dasharray", dash);
     const low = left < 8; ring.classList.toggle("low", low); secs.classList.toggle("low", low);
     secs.textContent = String(Math.ceil(left));
   }
@@ -229,7 +227,7 @@ export function startGame(): void {
     if (r.kind === "typo") {
       // show the correction and let the player confirm it, rather than guessing for them
       guess.value = r.name; Sound.unknown();
-      $("msg").innerHTML = `<span style="color:var(--banana)">Did you mean <b>${esc(r.name)}</b>? Press Go to confirm, or edit it.</span>`;
+      $("msg").innerHTML = `<span class="ask">Did you mean <b>${esc(r.name)}</b>? Press Go to confirm, or edit it.</span>`;
       form.classList.add("wobble");
       return;
     }
@@ -237,7 +235,7 @@ export function startGame(): void {
       form.classList.add("shake"); Sound.wrong(); buzz([30, 40, 30]);
       $("msg").textContent = `${r.name} doesn't fit. Try another.`;
       const loc = mode.locate(r.name);
-      if (loc) void globe.flash(loc.area, "#ff5d5d", r.name, loc.ll).then(() => setTimeout(() => { if (S.phase === "play") { globe.unfocus(); globe.setSpin(true); } }, 900));
+      if (loc) void globe.flash(loc.area, WRONG, r.name, loc.ll).then(() => setTimeout(() => { if (S.phase === "play") { globe.unfocus(); globe.setSpin(true); } }, 900));
       mascot($("mascot").dataset.mood === "nervous" ? "nervous" : "think", pick(LINES.wrong));
     } else {
       form.classList.add("wobble"); Sound.unknown();
@@ -293,7 +291,7 @@ export function startGame(): void {
     // likeliest first, so an area holding several answers (three Texas cities) takes the rarest colour
     for (const it of ITEMS[i]) {
       if (it.ll) dots.push({ ll: it.ll, color: TIER_UI[it.tier] });
-      if (it.country) fills.set(it.country, it.ll && p.kind === "place" ? AREA_HINT : TIER_MAP[it.tier]);
+      if (it.country) fills.set(it.country, it.ll && p.kind === "place" ? mapTheme().hint : TIER_MAP[it.tier]);
     }
     return { fills, dots: dots.reverse() };
   }
@@ -326,7 +324,7 @@ export function startGame(): void {
     }
 
     const ctry = r.country || p.parent || null;
-    globe.focus(ctry, "#ffffff", r.label, r.ll);
+    globe.focus(ctry, mapTheme().pin, r.label, r.ll);
     const flying = globe.flyToName(ctry, undefined, r.ll);
     if (animate) {
       mascot("think");
@@ -353,7 +351,7 @@ export function startGame(): void {
         mascot("wow", pick(LINES.tier[4]), "thump");
         fx.burst(rect.left + 60, rect.top + 20, 170);
         if (!reduce) restart(document.body, "shakescreen");
-      } else if (r.tier === 3) { mascot("wow", pick(LINES.tier[3]), "hop"); fx.burst(rect.left + 60, rect.top + 20, 60, ["#b58cff", "#5ab4ff", "#ffd23f"]); }
+      } else if (r.tier === 3) { mascot("wow", pick(LINES.tier[3]), "hop"); fx.burst(rect.left + 60, rect.top + 20, 60, [TIER_COLORS[3], TIER_COLORS[1], TIER_COLORS[4]]); }
       else mascot("happy", pick(LINES.tier[r.tier]), "hop");
     } else { mascot(r.tier >= 3 ? "wow" : "happy"); setScore(total(), false); }
     $("nextq").focus();
@@ -392,7 +390,7 @@ export function startGame(): void {
     $("reyebrow").textContent = practice ? "Practice complete" : `${mode.intro.eyebrow} No. ${num} complete`;
     const others = MODES.filter(m => m !== mode && dayOf(m)?.phase !== "done");
     $("moretoday").hidden = practice || !others.length;
-    $("moretoday").innerHTML = others.length ? `<span>Also today:</span>` + others.map(m => `<button class="btn ghost sm" data-go="${m.id}">${m.emoji} ${m.name}</button>`).join("") : "";
+    $("moretoday").innerHTML = others.length ? `<span>Also today:</span>` + others.map(m => `<button class="btn ghost sm" data-go="${m.id}">${m.name}</button>`).join("") : "";
     const finished = practice ? 0 : doneToday().length;
     $("shareall").hidden = finished < 2;
     $("shareall").textContent = finished === MODES.length ? "Share all three" : "Share both games";
@@ -401,7 +399,7 @@ export function startGame(): void {
     const tot = total();
     // globe: all your answers lit, then a slow tour
     const stops = S.results.filter((r): r is Result & { country: string } => !!r?.country);
-    globe.setFills(stops.map(r => [r.country, r.ll && mode.map === "usa" ? AREA_HINT : TIER_MAP[r.tier]] as [string, string])); globe.unfocus();
+    globe.setFills(stops.map(r => [r.country, r.ll && mode.map === "usa" ? mapTheme().hint : TIER_MAP[r.tier]] as [string, string])); globe.unfocus();
     globe.setDots(stops.filter(r => r.ll).map(r => ({ ll: r.ll!, color: TIER_UI[r.tier] })));
     let k = 0;
     clearInterval(tourT);
