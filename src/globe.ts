@@ -7,6 +7,7 @@ import type { GeometryCollection, Topology } from "topojson-specification";
 import type { Feature, Geometry, MultiLineString, MultiPolygon } from "geojson";
 import { ATLAS_NAME, COUNTRIES, type LonLat } from "./data";
 import type { Dot, MapView } from "./mapview";
+import { mapTheme } from "./theme";
 
 export type { LonLat };
 
@@ -83,43 +84,39 @@ export class Globe implements MapView {
   private draw(obj: GeoPermissibleObjects): void { this.ctx.beginPath(); this.path(obj); }
 
   private render(now: number): void {
-    const { ctx, W, dpr } = this, c = W / 2, r = this.R * this.zoom, sphere = { type: "Sphere" } as const;
+    const { ctx, W, dpr } = this, c = W / 2, r = this.R * this.zoom, sphere = { type: "Sphere" } as const, th = mapTheme();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, W);
-    // atmosphere
-    let g = ctx.createRadialGradient(c, c, r * 0.92, c, c, r + 10);
-    g.addColorStop(0, "rgba(110,220,255,.45)"); g.addColorStop(1, "rgba(110,220,255,0)");
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c, c, r + 10, 0, Math.PI * 2); ctx.fill();
-    // ocean
-    g = ctx.createRadialGradient(c - r * .35, c - r * .4, r * .05, c, c, r);
-    g.addColorStop(0, "#3aa7c4"); g.addColorStop(.55, "#136079"); g.addColorStop(1, "#0a2f47");
+    // ocean: flat, with a little light from the top left
+    let g = ctx.createRadialGradient(c - r * .35, c - r * .4, r * .05, c, c, r);
+    g.addColorStop(0, th.ocean[0]); g.addColorStop(1, th.ocean[1]);
     ctx.fillStyle = g; this.draw(sphere); ctx.fill();
-    this.draw(this.grat); ctx.strokeStyle = "rgba(255,255,255,.08)"; ctx.lineWidth = .7; ctx.stroke();
+    this.draw(this.grat); ctx.strokeStyle = th.grat; ctx.lineWidth = .7; ctx.stroke();
     if (this.land && this.borders) {
-      this.draw(this.land); ctx.fillStyle = "#eadcb0"; ctx.fill();
+      this.draw(this.land); ctx.fillStyle = th.land; ctx.fill();
       for (const [name, col] of this.fills) { const f = this.shapes[name]; if (f) { this.draw(f); ctx.fillStyle = col; ctx.fill(); } }
       const fl = this.flashing;
       if (fl && now < fl.until && this.shapes[fl.name]) {
         const a = 0.5 + 0.5 * Math.sin((now - fl.t0) / 70);
         ctx.globalAlpha = .35 + .65 * a; this.draw(this.shapes[fl.name]); ctx.fillStyle = fl.color; ctx.fill(); ctx.globalAlpha = 1;
       }
-      this.draw(this.borders); ctx.strokeStyle = "rgba(92,72,30,.4)"; ctx.lineWidth = .6; ctx.stroke();
+      this.draw(this.borders); ctx.strokeStyle = th.border; ctx.lineWidth = .6; ctx.stroke();
       // dots so tiny countries still show
       for (const [name, col] of this.fills) {
         const ll = this.centers[name]; if (!ll || !this.visible(ll)) continue;
         const [x, y] = this.proj(ll)!; ctx.beginPath(); ctx.arc(x, y, 2.6, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
-        ctx.lineWidth = 1; ctx.strokeStyle = "rgba(10,30,20,.6)"; ctx.stroke();
+        ctx.lineWidth = 1; ctx.strokeStyle = th.halo; ctx.stroke();
       }
       for (const d of this.dots) {
         if (!this.visible(d.ll)) continue;
         const [x, y] = this.proj(d.ll)!; ctx.beginPath(); ctx.arc(x, y, 3.6, 0, Math.PI * 2); ctx.fillStyle = d.color; ctx.fill();
-        ctx.lineWidth = 1.4; ctx.strokeStyle = "#0b2a20"; ctx.stroke();
+        ctx.lineWidth = 1.5; ctx.strokeStyle = th.halo; ctx.stroke();
       }
     }
     // shading for depth
-    g = ctx.createRadialGradient(c - r * .4, c - r * .45, r * .2, c, c, r * 1.02);
-    g.addColorStop(0, "rgba(255,255,255,.12)"); g.addColorStop(.6, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,10,20,.45)");
+    g = ctx.createRadialGradient(c - r * .3, c - r * .35, r * .55, c, c, r * 1.02);
+    g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, th.shade);
     ctx.fillStyle = g; this.draw(sphere); ctx.fill();
-    this.draw(sphere); ctx.strokeStyle = "rgba(255,255,255,.22)"; ctx.lineWidth = 1.2; ctx.stroke();
+    this.draw(sphere); ctx.strokeStyle = th.rim; ctx.lineWidth = 1; ctx.stroke();
     // pin
     let showLabel = false;
     const p = this.pin;
@@ -128,8 +125,8 @@ export class Globe implements MapView {
       ctx.beginPath(); ctx.arc(x, y, 5 + t * 22, 0, Math.PI * 2); ctx.strokeStyle = hexA(p.color, 1 - t); ctx.lineWidth = 2.5; ctx.stroke();
       const drop = Math.max(0, 1 - (now - p.t0) / 380), py = y - 16 - drop * 40;
       ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 6, py + 4); ctx.arc(x, py, 8, Math.PI * .8, Math.PI * .2); ctx.closePath();
-      ctx.fillStyle = p.color; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#0b2a20"; ctx.stroke();
-      ctx.beginPath(); ctx.arc(x, py, 3, 0, Math.PI * 2); ctx.fillStyle = "#0b2a20"; ctx.fill();
+      ctx.fillStyle = p.color; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = th.halo; ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, py, 3, 0, Math.PI * 2); ctx.fillStyle = th.halo; ctx.fill();
       if (p.label) { this.labelEl.style.left = x + "px"; this.labelEl.style.top = (py - 2) + "px"; showLabel = true; }
     }
     this.labelEl.hidden = !showLabel;

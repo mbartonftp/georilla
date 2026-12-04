@@ -10,6 +10,7 @@ import type { Feature, Geometry, MultiLineString } from "geojson";
 import type { LonLat } from "./data";
 import { hexA } from "./globe";
 import type { Dot, MapView } from "./mapview";
+import { mapTheme } from "./theme";
 
 type StateTopo = Topology<{ states: GeometryCollection<{ name: string }> }>;
 type CountryTopo = Topology<{ countries: GeometryCollection<{ name: string }> }>;
@@ -89,22 +90,19 @@ export class UsMap implements MapView {
   private draw(obj: GeoPermissibleObjects): void { this.ctx.beginPath(); this.path(obj); }
 
   private render(now: number): void {
-    const { ctx, W, dpr, R } = this, c = W / 2;
+    const { ctx, W, dpr, R } = this, c = W / 2, th = mapTheme();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, W);
-    let g = ctx.createRadialGradient(c, c, R * 0.92, c, c, R + 10);
-    g.addColorStop(0, "rgba(110,220,255,.45)"); g.addColorStop(1, "rgba(110,220,255,0)");
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c, c, R + 10, 0, Math.PI * 2); ctx.fill();
     ctx.save();
     ctx.beginPath(); ctx.arc(c, c, R, 0, Math.PI * 2); ctx.clip();
-    g = ctx.createLinearGradient(0, 0, 0, W);
-    g.addColorStop(0, "#1d7a96"); g.addColorStop(1, "#0d3f5c");
+    let g = ctx.createLinearGradient(0, 0, 0, W);
+    g.addColorStop(0, th.ocean[0]); g.addColorStop(1, th.ocean[1]);
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, W);
-    this.draw(this.grat); ctx.strokeStyle = "rgba(255,255,255,.07)"; ctx.lineWidth = .7; ctx.stroke();
+    this.draw(this.grat); ctx.strokeStyle = th.grat; ctx.lineWidth = .7; ctx.stroke();
     // neighbours, muted
-    ctx.fillStyle = "#b9b08c";
+    ctx.fillStyle = th.muted;
     for (const f of this.world) { this.draw(f); ctx.fill(); }
     // the states
-    ctx.fillStyle = "#eadcb0";
+    ctx.fillStyle = th.land;
     for (const f of Object.values(this.states)) { this.draw(f); ctx.fill(); }
     for (const [name, col] of this.fills) { const f = this.states[name]; if (f) { this.draw(f); ctx.fillStyle = col; ctx.fill(); } }
     const fl = this.flashing;
@@ -112,18 +110,18 @@ export class UsMap implements MapView {
       const a = 0.5 + 0.5 * Math.sin((now - fl.t0) / 70);
       ctx.globalAlpha = .35 + .65 * a; this.draw(this.states[fl.name]); ctx.fillStyle = fl.color; ctx.fill(); ctx.globalAlpha = 1;
     }
-    if (this.borders) { this.draw(this.borders); ctx.strokeStyle = "rgba(92,72,30,.55)"; ctx.lineWidth = .8; ctx.stroke(); }
+    if (this.borders) { this.draw(this.borders); ctx.strokeStyle = th.border; ctx.lineWidth = .8; ctx.stroke(); }
     for (const d of this.dots) {
       const p = this.proj(d.ll); if (!p) continue;
       ctx.beginPath(); ctx.arc(p[0], p[1], 3.8, 0, Math.PI * 2); ctx.fillStyle = d.color; ctx.fill();
-      ctx.lineWidth = 1.4; ctx.strokeStyle = "#0b2a20"; ctx.stroke();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = th.halo; ctx.stroke();
     }
     // vignette
-    g = ctx.createRadialGradient(c, c, R * .6, c, c, R);
-    g.addColorStop(0, "rgba(0,10,20,0)"); g.addColorStop(1, "rgba(0,10,20,.35)");
+    g = ctx.createRadialGradient(c, c, R * .7, c, c, R);
+    g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, th.shade);
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, W);
     ctx.restore();
-    ctx.beginPath(); ctx.arc(c, c, R, 0, Math.PI * 2); ctx.strokeStyle = "rgba(255,255,255,.22)"; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.beginPath(); ctx.arc(c, c, R, 0, Math.PI * 2); ctx.strokeStyle = th.rim; ctx.lineWidth = 1; ctx.stroke();
     // pin
     let showLabel = false;
     const p = this.pin, pp = p && this.proj(p.ll);
@@ -132,8 +130,8 @@ export class UsMap implements MapView {
       ctx.beginPath(); ctx.arc(x, y, 5 + t * 22, 0, Math.PI * 2); ctx.strokeStyle = hexA(p.color, 1 - t); ctx.lineWidth = 2.5; ctx.stroke();
       const drop = Math.max(0, 1 - (now - p.t0) / 380), py = y - 16 - drop * 40;
       ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 6, py + 4); ctx.arc(x, py, 8, Math.PI * .8, Math.PI * .2); ctx.closePath();
-      ctx.fillStyle = p.color; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#0b2a20"; ctx.stroke();
-      ctx.beginPath(); ctx.arc(x, py, 3, 0, Math.PI * 2); ctx.fillStyle = "#0b2a20"; ctx.fill();
+      ctx.fillStyle = p.color; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = th.halo; ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, py, 3, 0, Math.PI * 2); ctx.fillStyle = th.halo; ctx.fill();
       if (p.label) { this.labelEl.style.left = x + "px"; this.labelEl.style.top = (py - 2) + "px"; showLabel = true; }
     }
     this.labelEl.hidden = !showLabel;
