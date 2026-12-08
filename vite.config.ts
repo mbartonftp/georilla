@@ -1,22 +1,20 @@
 import { copyFileSync, mkdirSync } from "node:fs";
 import { defineConfig } from "vitest/config";
 
-/** Games with their own page (see pathFor in src/modes.ts). Each gets a copy of index.html, so
- *  /georilla/usa/ and /georilla/capitals/ load directly and show up separately in visitor counts. */
-export const GAME_PAGES = ["usa", "capitals"] as const;
-
-// The site is served from https://mbartonftp.github.io/georilla/
+// mbartonftp.github.io/georilla/ is now only a forwarding page to https://geogames-tau.vercel.app/georilla/.
+// The same page is written to usa/, capitals/ and 404.html so every old link forwards.
 export default defineConfig({
   base: "/georilla/",
   build: { target: "es2020" },
   plugins: [{
-    name: "game-pages",
+    name: "forward-everywhere",
     apply: "build",
     closeBundle() {
-      for (const page of GAME_PAGES) {
+      for (const page of ["usa", "capitals"]) {
         mkdirSync(`dist/${page}`, { recursive: true });
         copyFileSync("dist/index.html", `dist/${page}/index.html`);
       }
+      copyFileSync("dist/index.html", "dist/404.html");
     }
   }],
   test: { environment: "node" }
