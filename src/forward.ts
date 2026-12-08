@@ -1,10 +1,10 @@
 /*
- * Georilla moved to https://geogames-tau.vercel.app/georilla/ (the geogames repo).
+ * Georilla moved to https://geogam.ing/georilla/ (the geogames repo).
  * This page is all that's left at mbartonftp.github.io/georilla/: it sends players to the same game at the new
  * address. Browsers keep saved data per site, so it packs Georilla's saved progress (keys starting "gr-") into
  * the link as #carry=<base64url JSON>, and the new site copies it in (games/georilla/src/carry-over.ts there).
  */
-export const NEW_BASE = "https://geogames-tau.vercel.app/georilla/";
+export const NEW_BASE = "https://geogam.ing/georilla/";
 export const OLD_BASE = "/georilla/";
 export const KEY_PREFIX = "gr-";
 const GAMES = ["usa", "capitals"] as const;

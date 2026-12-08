@@ -1,7 +1,7 @@
 # Georilla has moved
 
 Georilla now lives in the **geogames** monorepo (mbartonftp/geogames, private), alongside Plateau, and is served at
-**https://geogames-tau.vercel.app/georilla/** (also `/georilla/usa/` and `/georilla/capitals/`).
+**https://geogam.ing/georilla/** (also `/georilla/usa/` and `/georilla/capitals/`).
 
 All of Georilla's code and history moved there under `games/georilla/`. This repo keeps its history, but `main` now only
 builds a forwarding page for the old address, https://mbartonftp.github.io/georilla/:

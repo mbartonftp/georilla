@@ -19,7 +19,7 @@ describe("forwarding to the new address", () => {
     expect(gamePath("/georilla/whatever", "")).toBe("");
   });
   it("goes to the plain page when there's nothing saved", () => {
-    expect(forwardUrl("/georilla/usa/", "", {})).toBe("https://geogames-tau.vercel.app/georilla/usa/");
+    expect(forwardUrl("/georilla/usa/", "", {})).toBe("https://geogam.ing/georilla/usa/");
   });
   it("carries only Georilla's saved keys, intact", () => {
     const saved = savedKeys(memory({ "gr-stats": '{"played":3}', "gr-day-20261207": '{"note":"São Tomé"}', "plateau:v1:stats": "{}" }));
