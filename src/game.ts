@@ -3,7 +3,7 @@ import { easeCubicOut } from "d3-ease";
 import { answersFor, category, judge, norm, type Answer, type NameEntry, type Prompt } from "./data";
 import { Globe } from "./globe";
 import type { Dot, MapView } from "./mapview";
-import { MODE, MODES, dailySets, modeFromHash, type Mode, type ModeId } from "./modes";
+import { MODE, MODES, dailySets, modeFromHash, modeFromPath, pathFor, type Mode, type ModeId } from "./modes";
 import { UsMap } from "./usmap";
 import { TIER_COLORS, WRONG, mapTheme } from "./theme";
 import { Confetti } from "./fx";
@@ -14,6 +14,7 @@ import { MAX, ROUNDS, SECONDS, TIERS, dayKey, dayNumber, pickSet, comboShareText
 const TIER_UI: readonly string[] = TIER_COLORS, TIER_MAP: readonly string[] = TIER_COLORS;
 const LEAD_IN = 1600;
 const SITE = "mbartonftp.github.io/georilla";
+const BASE = import.meta.env.BASE_URL;
 const LINES = {
   intro: ["Seven prompts. Go obscure.", "Ready to swing?", "Think off the beaten path."],
   tier: [["Solid.", "Safe pick."], ["Nice one!", "Not bad!"], ["Ooh, uncommon!", "Getting warmer!"], ["Rare find!", "Look at you!"], ["SILVERBACK!", "Chest-thump time!"]],
@@ -44,7 +45,7 @@ export function startGame(): void {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const wait = (ms: number) => new Promise<void>(r => setTimeout(r, reduce ? 0 : ms));
   const maps = { globe: new Globe($<HTMLCanvasElement>("globe"), $("pinlabel"), import.meta.env.BASE_URL), usa: new UsMap($<HTMLCanvasElement>("usmap"), $("pinlabel"), import.meta.env.BASE_URL) };
-  let mode: Mode = modeFromHash(location.hash) || MODE.get(store.get<ModeId>("gr-mode", "world")) || MODES[0];
+  let mode: Mode = modeFromPath(location.pathname, BASE) || modeFromHash(location.hash) || MODE.get(store.get<ModeId>("gr-mode", "world")) || MODES[0];
   let globe: MapView = maps[mode.map];
   const fx = new Confetti($<HTMLCanvasElement>("fx"), reduce);
   const guess = $<HTMLInputElement>("guess"), form = $<HTMLFormElement>("form"), suggestEl = $("suggest");
@@ -59,7 +60,7 @@ export function startGame(): void {
   const loadPractice = () => { practice = true; SET = pickSet(Math.floor(Math.random() * 1e9), mode.pool); ITEMS = SET.map(answersFor); S = freshState(); };
   const save = () => { if (!practice) store.set(mode.dayKey + key, S); };
   const total = () => totalOf(S.results);
-  const site = () => SITE + (mode.id === "world" ? "" : "/#" + mode.id);
+  const site = () => SITE + (mode.id === "world" ? "" : "/" + mode.id);
   const share = () => shareText(S.results, practice ? "practice" : "No. " + num, site(), mode.title);
   /** today's finished daily games, in tab order */
   const doneToday = () => MODES.filter(m => dayOf(m)?.phase === "done");
@@ -89,13 +90,19 @@ export function startGame(): void {
     }
   }
   function stopTimers(): void { clearInterval(demoT); clearInterval(tourT); clearInterval(clockT); }
-  function switchMode(id: ModeId): void {
+  /** Keep the address bar on the current game's own page. A push adds a history entry, which also counts as a page view. */
+  function syncUrl(push = false): void {
+    const path = pathFor(mode, BASE);
+    if (location.pathname === path && !location.hash) return;
+    history[push ? "pushState" : "replaceState"](null, "", path + location.search);
+  }
+  function switchMode(id: ModeId, push = true): void {
     const m = MODE.get(id);
     if (!m || (m === mode && !practice)) return;
     if (!practice && (S.phase === "play" || S.phase === "reveal")) return; // never walk away from a daily game mid-prompt
     stopTimers();
     mode = m; store.set("gr-mode", id);
-    history.replaceState(null, "", id === "world" ? location.pathname + location.search : "#" + id);
+    syncUrl(push);
     globe.clear(); globe.setActive(false);
     globe = maps[mode.map]; globe.clear(); globe.setActive(true);
     loadDaily(); route();
@@ -512,7 +519,9 @@ export function startGame(): void {
 
   for (const btn of $("modes").querySelectorAll<HTMLButtonElement>(".mode")) btn.addEventListener("click", () => switchMode(btn.dataset.mode as ModeId));
   $("moretoday").addEventListener("click", e => { const b = (e.target as HTMLElement).closest<HTMLElement>("[data-go]"); if (b) switchMode(b.dataset.go as ModeId); });
-  addEventListener("hashchange", () => { const m = modeFromHash(location.hash); if (m && m !== mode) switchMode(m.id); });
+  // Back/forward between games, and old links ending #usa or #capitals.
+  addEventListener("popstate", () => { const m = modeFromPath(location.pathname, BASE) || MODES[0]; if (m !== mode) switchMode(m.id, false); syncUrl(); });
+  addEventListener("hashchange", () => { const m = modeFromHash(location.hash); if (m && m !== mode) switchMode(m.id, false); syncUrl(); });
 
   /* ---------- boot: resume where the player left off ---------- */
   function route(): void {
@@ -527,7 +536,7 @@ export function startGame(): void {
   else renderIntro();
   }
   for (const m of Object.values(maps)) m.setActive(m === globe);
-  loadDaily(); route();
+  syncUrl(); loadDaily(); route();
 
   // handle for automated play-through tests
   (window as unknown as { __georilla: unknown }).__georilla = { get S() { return S; }, get ITEMS() { return ITEMS; }, get SET() { return SET; }, get mode() { return mode.id; }, shareText: share, shareAllText: shareAll, switchMode };

@@ -58,6 +58,16 @@ export const MODES: Mode[] = [
 export const MODE = new Map(MODES.map(m => [m.id, m]));
 export const modeFromHash = (hash: string): Mode | undefined => MODE.get(hash.replace(/^#/, "") as ModeId);
 
+/** Each game has its own page under the site base: World at the root, the others at /usa/ and /capitals/.
+ *  Separate paths let the visitor counter split visits by game. vite.config.ts writes a page for each. */
+export const pathFor = (m: Mode, base: string): string => base + (m.id === "world" ? "" : m.id + "/");
+/** The game a path names, or undefined for the site root (which opens the last game played). */
+export const modeFromPath = (pathname: string, base: string): Mode | undefined => {
+  if (!pathname.startsWith(base)) return undefined;
+  const seg = pathname.slice(base.length).replace(/(^|\/)index\.html$/, "").replace(/\/$/, "");
+  return seg && seg !== "world" ? MODE.get(seg as ModeId) : undefined;
+};
+
 /** Each game's daily seed. The world game keeps the plain date, so its sets didn't change when the other games arrived. */
 export const seedFor = (m: Mode, dayKey: number): number => (m.salt ? dayKey * 10 + m.salt : dayKey);
 

@@ -10,7 +10,7 @@ Play it at https://mbartonftp.github.io/georilla/
 
 ## How it plays
 
-- **Three games a day.** A three-way switch under the map moves between World, USA and Capitals, and show whether you've played each one today. Everyone gets the same seven prompts in each game on a given day, based on the player's local date. All three share the day number; No. 1 is 24 November 2026. The seven prompts always come from seven different categories (Capitals, Neighbours, Coasts & seas, Wordplay and so on). A link ending `#usa` or `#capitals` opens that game.
+- **Three games a day.** A three-way switch under the map moves between World, USA and Capitals, and show whether you've played each one today. Everyone gets the same seven prompts in each game on a given day, based on the player's local date. All three share the day number; No. 1 is 24 November 2026. The seven prompts always come from seven different categories (Capitals, Neighbours, Coasts & seas, Wordplay and so on). Each game has its own address: [/georilla/](https://mbartonftp.github.io/georilla/) for World, [/georilla/usa/](https://mbartonftp.github.io/georilla/usa/) and [/georilla/capitals/](https://mbartonftp.github.io/georilla/capitals/). Switching games updates the address, and the browser's back button goes back to the previous game. Old links ending `#usa` or `#capitals` still work. The plain site address opens whichever game you played last.
 - **No answer counts twice.** A day's prompts never share a right answer, so you can't give La Paz for both "a capital of a country with two capitals" and "a capital in South America". This holds across the three games too: the Capitals game never asks the capital version of one of the day's World prompts (World's "a country on the Black Sea" and Capitals' "the capital of a country on the Black Sea"), and the USA game avoids states the World game's US prompts already asked for. The USA game is mostly about the same 50 states, so it also has prompts answered with cities and national parks in each of its categories; in a simulated year no two USA prompts shared an answer. Broad prompts (the 30 most populous countries, a US state) come up less often than narrow ones, because they share answers with more of the rest. Days before 28 November 2026 keep the sets that were played.
 - **No hints.** A prompt is just the question. Alternative spellings (St. Paul for Saint Paul, NYC for New York) are accepted without being mentioned on screen.
 - **Clock.** Each prompt shows for a moment before its 30-second clock starts. The ring around the map drains as time runs out and turns red near the end, and the screen edges glow red in the last five seconds. A seven-segment bar under the map tracks the round; each segment takes the colour of the tier you scored.
@@ -54,6 +54,16 @@ Every answer is a capital. Most prompts are the World game's country prompts rew
 
 The tests check this data hard: borders are symmetric and match the shared edges of the map shapes, the equator, tropics, Arctic Circle and Prime Meridian lists match the real country outlines, no landlocked country appears on a coast, no typed name can mean two answers, every place has pageview data, and every prompt has at least five answers. For the USA game, the tests check state borders against the shared edges of the US map shapes, that every city and capital sits inside its state, and that there are exactly 63 national parks.
 
+## Visitor counts
+
+The live site counts visitors with [Cloudflare Web Analytics](https://developers.cloudflare.com/web-analytics/): no cookies, no personal data, free. `src/analytics.ts` loads Cloudflare's beacon, but only on `mbartonftp.github.io` and only once `CF_WEB_ANALYTICS_TOKEN` holds the site token (the same token serves Plateau, which lives on the same host). It never loads in local development.
+
+In the Cloudflare dashboard (Analytics & Logs > Web Analytics, site `mbartonftp.github.io`) you see page views and visits by path, country, browser and device:
+
+- `/georilla/` is the World game, `/georilla/usa/` the USA game and `/georilla/capitals/` the Capitals game. Switching games inside the page counts as a page view of the new game.
+- It can't show who started or finished a game, or scores: Cloudflare Web Analytics has no custom events.
+- Visitors with ad blockers (or Brave, or DuckDuckGo's browser) aren't counted, so the real numbers are a bit higher.
+
 ## Development
 
 It's written in TypeScript and built with Vite. Node 20 or newer is needed.
@@ -63,7 +73,7 @@ npm install
 npm run dev        # local server with hot reload at http://localhost:5173/georilla/
 npm test           # unit tests for data integrity, answer matching, rarity and scoring (Vitest)
 npm run typecheck  # strict TypeScript check
-npm run build      # production build into dist/
+npm run build      # production build into dist/, with a copy of the page at dist/usa/ and dist/capitals/
 npm run data:world       # regenerate open-data country facts (src/data/world.gen.ts)
 npm run data:popularity  # regenerate Wikipedia pageviews (src/data/popularity.gen.ts); needs access to Wikipedia
 npm run data:us          # regenerate US city data (src/data/us.gen.ts); needs access to census.gov
@@ -86,10 +96,11 @@ GitHub Actions (`.github/workflows/deploy.yml`) type-checks, tests and builds ev
   - `index.ts`: answers for a prompt, and `judge()` for answer matching.
 - `scripts/`: the data builders.
 - `src/rules.ts`: daily seeding (including the rule that a day's prompts never share an answer), scoring, ranks and the share line. It doesn't touch the page.
-- `src/modes.ts`: the three games: their prompt pools, storage keys, intro text and share names, and `dailySets`, which picks all three games' sets for a day so they don't overlap.
+- `src/modes.ts`: the three games: their prompt pools, storage keys, page paths, intro text and share names, and `dailySets`, which picks all three games' sets for a day so they don't overlap.
 - `src/mapview.ts`: what the game needs from a map. `src/globe.ts` is the canvas globe (d3-geo), with fly-to, fills, dots, pins and drag to spin; `src/usmap.ts` is the flat US map, with zoom-to-state and drag to pan.
 - `src/game.ts`: game flow, timer, reveal and results.
 - `src/viewport.ts`: sizes the page to the visible screen (the visual viewport) and spots the on-screen keyboard; the layout rules are under "App shell" and "keyboard open" in `src/style.css`.
+- `src/analytics.ts`: the Cloudflare Web Analytics beacon and its site token.
 - `src/sound.ts`, `src/fx.ts`, `src/store.ts`: sound effects, confetti, and safe localStorage.
 - `src/style.css`: styles. The colours are variables at the top, with a dark set under `prefers-color-scheme`.
 - `src/theme.ts`: the tier colours, and the light and dark palettes the map canvases draw with.
